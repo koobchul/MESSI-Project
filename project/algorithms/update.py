@@ -208,6 +208,7 @@ def ppo_update_step(
     clip_eps=0.2,
     entropy_coef=0.01,
     valid_mask=None,
+    actor_valid_mask=None,
 ):
     """
     Perform one full-batch PPO optimization step.
@@ -236,6 +237,9 @@ def ppo_update_step(
     # ============================================================
     # 1. Normalize centralized team advantages
     # ============================================================
+    actor_mask = valid_mask if actor_valid_mask is None else actor_valid_mask
+    if actor_valid_mask is not None and valid_mask is not None:
+        actor_mask = actor_valid_mask & valid_mask[:, None]
     normalized_advantages = normalize_advantages(
         advantages,
         valid_mask=valid_mask,
@@ -268,7 +272,7 @@ def ppo_update_step(
             clip_eps=clip_eps,
             entropy_coef=entropy_coef,
 
-            valid_mask=valid_mask,
+            valid_mask=actor_mask,
         )
 
     (
@@ -379,7 +383,7 @@ def ppo_update_step(
         clip_eps=clip_eps,
         entropy_coef=entropy_coef,
 
-        valid_mask=valid_mask,
+        valid_mask=actor_mask,
     )
 
     # ============================================================
@@ -436,6 +440,7 @@ def ppo_update_epochs(
     clip_eps=0.2,
     entropy_coef=0.01,
     valid_mask=None,
+    actor_valid_mask=None,
 ):
     """
     Reuse one rollout batch for multiple PPO optimization epochs.
@@ -496,6 +501,7 @@ def ppo_update_epochs(
             entropy_coef=entropy_coef,
 
             valid_mask=valid_mask,
+            actor_valid_mask=actor_valid_mask,
         )
 
         metrics_history.append(

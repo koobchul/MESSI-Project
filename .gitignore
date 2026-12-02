@@ -10,4 +10,11 @@ calib/artifacts/
 .jax_cache/
 .validation_tests/
 
+# Local training outputs and Slurm logs.
+/project/eval_logs/
+/parallel-5v5.*.out
+/parallel-5v5.*.err
+/5v5-to-11v11.*.out
+/5v5-to-11v11.*.err
+
 .vscode/

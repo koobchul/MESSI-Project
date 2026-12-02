@@ -26,85 +26,31 @@ def make_player(
     )
 
 
-def make_5v5_rosters():
-    """
-    Create the fixed 5v5 player rosters used by the project.
+DEFAULT_FORMATION_5V5 = "2-2"
+# Team-relative positions in metres, ordered GK and outfield lines from back to front.
+# These are authored starting positions for the project.
+FORMATIONS_5V5 = {
+    "2-2": ((-50., 0.), (-30., -15.), (-30., 15.), (-10., -8.), (-10., 8.)),
+    "2-1-1": ((-50., 0.), (-30., -15.), (-30., 15.), (-21., 0.), (-9., 0.)),
+}
 
-    Returns
-    -------
-    home:
-        tuple of 5 Player objects
 
-    away:
-        tuple of 5 Player objects
-    """
-
-    home = (
-        make_player(
-            1,
-            -50.0,
-            0.0,
-            goalkeeper=True,
-        ),
-        make_player(
-            2,
-            -30.0,
-            -15.0,
-        ),
-        make_player(
-            3,
-            -30.0,
-            15.0,
-        ),
-        make_player(
-            4,
-            -10.0,
-            -8.0,
-        ),
-        make_player(
-            5,
-            -10.0,
-            8.0,
-        ),
-    )
-
-    away = (
-        make_player(
-            101,
-            -50.0,
-            0.0,
-            goalkeeper=True,
-        ),
-        make_player(
-            102,
-            -30.0,
-            -15.0,
-        ),
-        make_player(
-            103,
-            -30.0,
-            15.0,
-        ),
-        make_player(
-            104,
-            -10.0,
-            -8.0,
-        ),
-        make_player(
-            105,
-            -10.0,
-            8.0,
-        ),
-    )
-
-    return (
-        home,
-        away,
+def make_5v5_rosters(*, formation=DEFAULT_FORMATION_5V5):
+    """Create two matching rosters in their respective attacking frames."""
+    if formation not in FORMATIONS_5V5:
+        raise ValueError(f"unknown 5v5 formation: {formation}")
+    positions = FORMATIONS_5V5[formation]
+    return tuple(
+        tuple(make_player(base + index, x, y, goalkeeper=index == 0)
+              for index, (x, y) in enumerate(positions))
+        for base in (1, 101)
     )
 
 
 def make_5v5_env(
     seed=0,
+    *,
+    formation=DEFAULT_FORMATION_5V5,
 ):
     """
     Create the default project 5v5 environment and initial reset.
@@ -114,7 +60,7 @@ def make_5v5_env(
         env, reset = make_5v5_env(seed=0)
     """
 
-    home, away = make_5v5_rosters()
+    home, away = make_5v5_rosters(formation=formation)
 
     env = FootballWorld(
         match=MatchConfig(
@@ -140,6 +86,8 @@ def make_5v5_env(
 def reset_5v5_env(
     env,
     seed,
+    *,
+    formation=DEFAULT_FORMATION_5V5,
 ):
     """
     Reset an EXISTING 5v5 FootballWorld instance.
@@ -156,7 +104,7 @@ def reset_5v5_env(
     a new FootballWorld for every episode.
     """
 
-    home, away = make_5v5_rosters()
+    home, away = make_5v5_rosters(formation=formation)
 
     return env.reset(
         home,

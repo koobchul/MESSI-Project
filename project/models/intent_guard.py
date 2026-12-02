@@ -1,16 +1,17 @@
-"""A conservative restart-retouch guard derived only from player observations.
+"""Intent masking derived only from player observations.
 
 Only explicit non-MOVE requests by an untouched set-piece taker are masked.
 Distances, speeds, ordinary open-play choices and continuous controls are not
 changed. MOVE can still cause a passive contact; this is not a guarantee of
-zero retouch events. The environment remains authoritative.
+zero retouch events. The released 11v11 observation layout also supplies
+intent availability flags. The environment remains authoritative.
 """
 
 import jax.numpy as jnp
 
 from footballworld.core.constants import RESTART_COUNT, RK_NONE, RK_GK_HOLD
 from footballworld.core.contact import (
-    INTENT_MOVE, MECHANISM_COUNT, INTENT_COUNT, INTENT_SOURCE_COUNT,
+    ACTION_INTENT_COUNT, INTENT_MOVE, MECHANISM_COUNT, INTENT_COUNT, INTENT_SOURCE_COUNT,
     OUTCOME_COUNT, LAW11_EFFECT_COUNT,
 )
 from project.envs.obs_encoder import (
@@ -18,6 +19,10 @@ from project.envs.obs_encoder import (
 )
 
 GUARD_SCHEMA = "restart-retouch/1"
+RELEASE_11V11_SUFFIX_DIM = 4 + ACTION_INTENT_COUNT
+RELEASE_11V11_OBS_DIM = (
+    22 * PLAYER_FEATURE_DIM + CONTEXT_FEATURE_DIM + CATEGORICAL_FEATURE_DIM + RELEASE_11V11_SUFFIX_DIM
+)
 
 
 def retouch_prohibited_from_mlp(actor_obs):
@@ -67,12 +72,17 @@ Finite negative logits avoid 0 * -inf in the categorical entropy gradient.
 """
     if actor_output.intent_logits.shape[-1] != 6:
         raise ValueError("Expected the six MESSI action intents.")
-    blocked = retouch_prohibited_from_mlp(actor_obs)
+    has_availability = actor_obs.shape[-1] == RELEASE_11V11_OBS_DIM
+    base_obs = actor_obs[..., :-RELEASE_11V11_SUFFIX_DIM] if has_availability else actor_obs
+    blocked = retouch_prohibited_from_mlp(base_obs)
     enabled = jnp.asarray(enabled, dtype=jnp.bool_)
     while enabled.ndim < blocked.ndim:
         enabled = enabled[..., None]
     blocked = blocked & enabled
     forbidden = blocked[..., None] & (jnp.arange(6) != INTENT_MOVE)
+    if has_availability:
+        forbidden = forbidden | (actor_obs[..., -ACTION_INTENT_COUNT:] < 0.5)
+        forbidden = forbidden.at[..., INTENT_MOVE].set(False)
     logits = jnp.where(
         forbidden, jnp.asarray(-1e9, dtype=actor_output.intent_logits.dtype),
         actor_output.intent_logits,

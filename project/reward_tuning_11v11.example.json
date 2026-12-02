@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "name": "half_pass_reward",
+      "field": {"completed_pass": 0.05}
+    },
+    {
+      "name": "forward_progress_only",
+      "field_formula": "forward_progress_only"
+    },
+    {
+      "name": "lower_gk_position_penalty",
+      "goalkeeper": {"outside_per_second": 0.001}
+    }
+  ]
+}
